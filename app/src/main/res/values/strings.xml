@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Pegline Cribbage</string>
+    <string name="nav_play">Play</string>
+    <string name="nav_tournaments">Tourney</string>
+    <string name="nav_season">Season</string>
+    <string name="nav_rooms">Tables</string>
+    <string name="nav_style">Style</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="tagline">Classic parlor cribbage — solo, 3-player, and 2v2 teams.</string>
+</resources>

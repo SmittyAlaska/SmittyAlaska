@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated player profile, ratings, and current 45-day season progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Player display name." },
+        "photoUrl": { "type": "string", "description": "Optional avatar URL." },
+        "soloRating": { "type": "integer", "description": "Solo ladder Elo rating." },
+        "soloWins": { "type": "integer", "description": "Lifetime solo wins." },
+        "soloLosses": { "type": "integer", "description": "Lifetime solo losses." },
+        "teamRating": { "type": "integer", "description": "Team 2v2 ladder Elo rating." },
+        "teamWins": { "type": "integer", "description": "Lifetime team wins." },
+        "teamLosses": { "type": "integer", "description": "Lifetime team losses." },
+        "seasonSoloPoints": { "type": "integer", "description": "Points in current 45-day solo season." },
+        "seasonTeamPoints": { "type": "integer", "description": "Points in current 45-day team season." },
+        "currentSeasonId": { "type": "string", "description": "Active 45-day season identifier." },
+        "teamId": { "type": "string", "description": "Optional active team document ID." },
+        "teamName": { "type": "string", "description": "Optional active team name." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "soloRating", "soloWins", "soloLosses", "teamRating", "teamWins", "teamLosses", "seasonSoloPoints", "seasonTeamPoints", "currentSeasonId", "createdAt", "updatedAt"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Completed match summary stored under the player's private history subcollection.",
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string", "enum": ["TWO_PLAYER", "THREE_PLAYER", "FOUR_PLAYER_TEAMS"] },
+        "playStyle": { "type": "string", "enum": ["RANDOM", "LADDER", "TOURNAMENT", "TEAM_TOURNAMENT"] },
+        "seasonId": { "type": "string" },
+        "won": { "type": "boolean" },
+        "playerScore": { "type": "integer" },
+        "bestOpponentScore": { "type": "integer" },
+        "ratingDelta": { "type": "integer" },
+        "seasonPointsEarned": { "type": "integer" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["mode", "playStyle", "seasonId", "won", "playerScore", "bestOpponentScore", "ratingDelta", "seasonPointsEarned", "summary", "createdAt"]
+    },
+    "PublicPlayer": {
+      "title": "PublicPlayer",
+      "description": "Non-PII public leaderboard entry for solo ladder and 45-day solo season standings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "soloRating": { "type": "integer" },
+        "seasonSoloPoints": { "type": "integer" },
+        "seasonId": { "type": "string" },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "soloRating", "seasonSoloPoints", "seasonId", "wins", "losses", "updatedAt"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "Two-player Cribbage team for 2v2 matches, team vs team tournaments, and 45-day team season.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "tag": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "memberNames": { "type": "array" },
+        "teamRating": { "type": "integer" },
+        "seasonId": { "type": "string" },
+        "seasonPoints": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["name", "tag", "ownerId", "memberUids", "memberNames", "teamRating", "seasonId", "seasonPoints", "wins", "losses", "createdAt", "updatedAt"]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Shared multiplayer Cribbage room supporting 2P, 3P PvPvP, and 4P 2v2 Teams with mixed human/bot seats.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "hostId": { "type": "string" },
+        "mode": { "type": "string", "enum": ["TWO_PLAYER", "THREE_PLAYER", "FOUR_PLAYER_TEAMS"] },
+        "playStyle": { "type": "string", "enum": ["RANDOM", "LADDER", "TOURNAMENT", "TEAM_TOURNAMENT"] },
+        "status": { "type": "string", "enum": ["WAITING", "PLAYING", "FINISHED"] },
+        "seasonId": { "type": "string" },
+        "tournamentId": { "type": "string" },
+        "seatCount": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "seatLabels": { "type": "array" },
+        "seatKinds": { "type": "array" },
+        "scores": { "type": "array" },
+        "turnIndex": { "type": "integer" },
+        "dealerIndex": { "type": "integer" },
+        "phase": { "type": "string" },
+        "deckOrder": { "type": "array" },
+        "hands": { "type": "object" },
+        "crib": { "type": "array" },
+        "starter": { "type": "integer" },
+        "playPile": { "type": "array" },
+        "playTotal": { "type": "integer" },
+        "passedSeats": { "type": "array" },
+        "winnerIndex": { "type": "integer" },
+        "lastAction": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["roomCode", "hostId", "mode", "playStyle", "status", "seasonId", "seatCount", "memberUids", "seatLabels", "seatKinds", "scores", "turnIndex", "dealerIndex", "phase", "deckOrder", "hands", "crib", "starter", "playPile", "playTotal", "passedSeats", "winnerIndex", "lastAction", "createdAt", "updatedAt"]
+    },
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Elimination tournament bracket supporting solo and team vs team play.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "format": { "type": "string", "enum": ["SOLO", "TEAM_VS_TEAM"] },
+        "mode": { "type": "string", "enum": ["TWO_PLAYER", "THREE_PLAYER", "FOUR_PLAYER_TEAMS"] },
+        "status": { "type": "string", "enum": ["OPEN", "ACTIVE", "COMPLETED"] },
+        "seasonId": { "type": "string" },
+        "hostId": { "type": "string" },
+        "maxEntries": { "type": "integer" },
+        "entryIds": { "type": "array" },
+        "entryNames": { "type": "array" },
+        "participantUids": { "type": "array" },
+        "roundOneResults": { "type": "array" },
+        "roundTwoResults": { "type": "array" },
+        "finalWinnerId": { "type": "string" },
+        "finalWinnerName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "format", "mode", "status", "seasonId", "hostId", "maxEntries", "entryIds", "entryNames", "participantUids", "roundOneResults", "roundTwoResults", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Authenticated user's private profile and seasonal stats."
+    },
+    "/users/{userId}/match_history/{matchId}": {
+      "schema": { "$ref": "MatchRecord" },
+      "description": "User's private completed Cribbage match log."
+    },
+    "/public_players/{userId}": {
+      "schema": { "$ref": "PublicPlayer" },
+      "description": "Public non-PII ladder and solo season leaderboard entries."
+    },
+    "/teams/{teamId}": {
+      "schema": { "$ref": "Team" },
+      "description": "Two-player Cribbage teams for 2v2 ladder, tournaments, and team season."
+    },
+    "/game_rooms/{roomId}": {
+      "schema": { "$ref": "GameRoom" },
+      "description": "Live multiplayer Cribbage match rooms."
+    },
+    "/tournaments/{tournamentId}": {
+      "schema": { "$ref": "Tournament" },
+      "description": "Solo and team vs team Cribbage tournaments."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Pegline Cribbage",
+  "description": "Classic 2, 3, and 4-player Cribbage with bots or online PvP, team tournaments, ladder matching, and 45-day solo and team seasons.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

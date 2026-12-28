@@ -1,0 +1,272 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(value) {
+      return value is timestamp && value <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+        (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        data.soloRating is int && data.soloRating >= 0 && data.soloRating <= 4000 &&
+        data.soloWins is int && data.soloWins >= 0 && data.soloWins <= 100000 &&
+        data.soloLosses is int && data.soloLosses >= 0 && data.soloLosses <= 100000 &&
+        data.teamRating is int && data.teamRating >= 0 && data.teamRating <= 4000 &&
+        data.teamWins is int && data.teamWins >= 0 && data.teamWins <= 100000 &&
+        data.teamLosses is int && data.teamLosses >= 0 && data.teamLosses <= 100000 &&
+        data.seasonSoloPoints is int && data.seasonSoloPoints >= 0 && data.seasonSoloPoints <= 1000000 &&
+        data.seasonTeamPoints is int && data.seasonTeamPoints >= 0 && data.seasonTeamPoints <= 1000000 &&
+        data.currentSeasonId is string && data.currentSeasonId.size() >= 1 && data.currentSeasonId.size() <= 64 &&
+        (!('teamId' in data) || data.teamId == null || (data.teamId is string && data.teamId.size() <= 128)) &&
+        (!('teamName' in data) || data.teamName == null || (data.teamName is string && data.teamName.size() <= 50)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMatchRecord(data) {
+      return data.mode in ['TWO_PLAYER', 'THREE_PLAYER', 'FOUR_PLAYER_TEAMS'] &&
+        data.playStyle in ['RANDOM', 'LADDER', 'TOURNAMENT', 'TEAM_TOURNAMENT'] &&
+        data.seasonId is string && data.seasonId.size() >= 1 && data.seasonId.size() <= 64 &&
+        data.won is bool &&
+        data.playerScore is int && data.playerScore >= 0 && data.playerScore <= 200 &&
+        data.bestOpponentScore is int && data.bestOpponentScore >= 0 && data.bestOpponentScore <= 200 &&
+        data.ratingDelta is int && data.ratingDelta >= -200 && data.ratingDelta <= 200 &&
+        data.seasonPointsEarned is int && data.seasonPointsEarned >= 0 && data.seasonPointsEarned <= 500 &&
+        data.summary is string && data.summary.size() <= 140 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPublicPlayer(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+        data.soloRating is int && data.soloRating >= 0 && data.soloRating <= 4000 &&
+        data.seasonSoloPoints is int && data.seasonSoloPoints >= 0 && data.seasonSoloPoints <= 1000000 &&
+        data.seasonId is string && data.seasonId.size() >= 1 && data.seasonId.size() <= 64 &&
+        data.wins is int && data.wins >= 0 && data.wins <= 100000 &&
+        data.losses is int && data.losses >= 0 && data.losses <= 100000 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTeam(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 40 &&
+        data.tag is string && data.tag.size() >= 2 && data.tag.size() <= 6 &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 2 && data.memberUids[0] is string &&
+        data.memberNames is list && data.memberNames.size() >= 1 && data.memberNames.size() <= 2 && data.memberNames[0] is string &&
+        data.teamRating is int && data.teamRating >= 0 && data.teamRating <= 4000 &&
+        data.seasonId is string && data.seasonId.size() >= 1 && data.seasonId.size() <= 64 &&
+        data.seasonPoints is int && data.seasonPoints >= 0 && data.seasonPoints <= 1000000 &&
+        data.wins is int && data.wins >= 0 && data.wins <= 100000 &&
+        data.losses is int && data.losses >= 0 && data.losses <= 100000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGameRoom(data) {
+      return data.roomCode is string && data.roomCode.size() >= 4 && data.roomCode.size() <= 8 &&
+        data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+        data.mode in ['TWO_PLAYER', 'THREE_PLAYER', 'FOUR_PLAYER_TEAMS'] &&
+        data.playStyle in ['RANDOM', 'LADDER', 'TOURNAMENT', 'TEAM_TOURNAMENT'] &&
+        data.status in ['WAITING', 'PLAYING', 'FINISHED'] &&
+        data.seasonId is string && data.seasonId.size() >= 1 && data.seasonId.size() <= 64 &&
+        (!('tournamentId' in data) || data.tournamentId == null || (data.tournamentId is string && data.tournamentId.size() <= 128)) &&
+        data.seatCount is int && data.seatCount >= 2 && data.seatCount <= 4 &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 4 && data.memberUids[0] is string &&
+        data.seatLabels is list && data.seatLabels.size() >= 2 && data.seatLabels.size() <= 4 && data.seatLabels[0] is string &&
+        data.seatKinds is list && data.seatKinds.size() >= 2 && data.seatKinds.size() <= 4 && data.seatKinds[0] is string &&
+        data.scores is list && data.scores.size() >= 2 && data.scores.size() <= 4 && data.scores[0] is int &&
+        data.turnIndex is int && data.turnIndex >= 0 && data.turnIndex <= 3 &&
+        data.dealerIndex is int && data.dealerIndex >= 0 && data.dealerIndex <= 3 &&
+        data.phase is string && data.phase.size() >= 1 && data.phase.size() <= 32 &&
+        data.deckOrder is list && data.deckOrder.size() <= 52 && (data.deckOrder.size() == 0 || data.deckOrder[0] is int) &&
+        data.hands is map && data.hands.size() <= 4 &&
+        data.crib is list && data.crib.size() <= 6 && (data.crib.size() == 0 || data.crib[0] is int) &&
+        data.starter is int && data.starter >= -1 && data.starter <= 51 &&
+        data.playPile is list && data.playPile.size() <= 16 && (data.playPile.size() == 0 || data.playPile[0] is int) &&
+        data.playTotal is int && data.playTotal >= 0 && data.playTotal <= 31 &&
+        data.passedSeats is list && data.passedSeats.size() <= 4 && (data.passedSeats.size() == 0 || data.passedSeats[0] is int) &&
+        data.winnerIndex is int && data.winnerIndex >= -1 && data.winnerIndex <= 3 &&
+        data.lastAction is string && data.lastAction.size() <= 140 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTournament(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 60 &&
+        data.format in ['SOLO', 'TEAM_VS_TEAM'] &&
+        data.mode in ['TWO_PLAYER', 'THREE_PLAYER', 'FOUR_PLAYER_TEAMS'] &&
+        data.status in ['OPEN', 'ACTIVE', 'COMPLETED'] &&
+        data.seasonId is string && data.seasonId.size() >= 1 && data.seasonId.size() <= 64 &&
+        data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+        data.maxEntries is int && data.maxEntries >= 2 && data.maxEntries <= 8 &&
+        data.entryIds is list && data.entryIds.size() >= 1 && data.entryIds.size() <= 8 && data.entryIds[0] is string &&
+        data.entryNames is list && data.entryNames.size() >= 1 && data.entryNames.size() <= 8 && data.entryNames[0] is string &&
+        data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 16 && data.participantUids[0] is string &&
+        data.roundOneResults is list && data.roundOneResults.size() <= 4 && (data.roundOneResults.size() == 0 || data.roundOneResults[0] is int) &&
+        data.roundTwoResults is list && data.roundTwoResults.size() <= 2 && (data.roundTwoResults.size() == 0 || data.roundTwoResults[0] is int) &&
+        (!('finalWinnerId' in data) || data.finalWinnerId == null || (data.finalWinnerId is string && data.finalWinnerId.size() <= 128)) &&
+        (!('finalWinnerName' in data) || data.finalWinnerName == null || (data.finalWinnerName is string && data.finalWinnerName.size() <= 60)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'displayName', 'soloRating', 'soloWins', 'soloLosses', 'teamRating', 'teamWins', 'teamLosses', 'seasonSoloPoints', 'seasonTeamPoints', 'currentSeasonId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'photoUrl', 'soloRating', 'soloWins', 'soloLosses', 'teamRating', 'teamWins', 'teamLosses', 'seasonSoloPoints', 'seasonTeamPoints', 'currentSeasonId', 'teamId', 'teamName', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming());
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'soloRating', 'soloWins', 'soloLosses', 'teamRating', 'teamWins', 'teamLosses', 'seasonSoloPoints', 'seasonTeamPoints', 'currentSeasonId', 'teamId', 'teamName', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /match_history/{matchId} {
+        allow get: if isOwner(userId) && isValidId(matchId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(matchId) &&
+          incoming().keys().hasAll(['mode', 'playStyle', 'seasonId', 'won', 'playerScore', 'bestOpponentScore', 'ratingDelta', 'seasonPointsEarned', 'summary', 'createdAt']) &&
+          incoming().keys().hasOnly(['mode', 'playStyle', 'seasonId', 'won', 'playerScore', 'bestOpponentScore', 'ratingDelta', 'seasonPointsEarned', 'summary', 'createdAt']) &&
+          isValidMatchRecord(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(matchId);
+      }
+    }
+
+    match /public_players/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.seasonId is string && resource.data.seasonId.size() > 0;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'displayName', 'soloRating', 'seasonSoloPoints', 'seasonId', 'wins', 'losses', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'soloRating', 'seasonSoloPoints', 'seasonId', 'wins', 'losses', 'updatedAt']) &&
+        isValidPublicPlayer(incoming());
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidPublicPlayer(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'soloRating', 'seasonSoloPoints', 'seasonId', 'wins', 'losses', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    match /teams/{teamId} {
+      allow get: if isSignedIn() && isValidId(teamId);
+      allow list: if isSignedIn() && resource.data.seasonId is string && resource.data.seasonId.size() > 0;
+      allow create: if isSignedIn() &&
+        isValidId(teamId) &&
+        incoming().ownerId == request.auth.uid &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().keys().hasAll(['name', 'tag', 'ownerId', 'memberUids', 'memberNames', 'teamRating', 'seasonId', 'seasonPoints', 'wins', 'losses', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'tag', 'ownerId', 'memberUids', 'memberNames', 'teamRating', 'seasonId', 'seasonPoints', 'wins', 'losses', 'createdAt', 'updatedAt']) &&
+        isValidTeam(incoming());
+      allow update: if isSignedIn() &&
+        isValidId(teamId) &&
+        isValidTeam(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (request.auth.uid in existing().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tag', 'memberUids', 'memberNames', 'teamRating', 'seasonId', 'seasonPoints', 'wins', 'losses', 'updatedAt'])) ||
+          (existing().memberUids.size() == 1 &&
+            !(request.auth.uid in existing().memberUids) &&
+            incoming().memberUids.size() == 2 &&
+            request.auth.uid in incoming().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberNames', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(teamId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /game_rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() && (resource.data.status == 'WAITING' || request.auth.uid in resource.data.memberUids);
+      allow create: if isSignedIn() &&
+        isValidId(roomId) &&
+        incoming().hostId == request.auth.uid &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().status in ['WAITING', 'PLAYING'] &&
+        incoming().keys().hasAll(['roomCode', 'hostId', 'mode', 'playStyle', 'status', 'seasonId', 'seatCount', 'memberUids', 'seatLabels', 'seatKinds', 'scores', 'turnIndex', 'dealerIndex', 'phase', 'deckOrder', 'hands', 'crib', 'starter', 'playPile', 'playTotal', 'passedSeats', 'winnerIndex', 'lastAction', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['roomCode', 'hostId', 'mode', 'playStyle', 'status', 'seasonId', 'tournamentId', 'seatCount', 'memberUids', 'seatLabels', 'seatKinds', 'scores', 'turnIndex', 'dealerIndex', 'phase', 'deckOrder', 'hands', 'crib', 'starter', 'playPile', 'playTotal', 'passedSeats', 'winnerIndex', 'lastAction', 'createdAt', 'updatedAt']) &&
+        isValidGameRoom(incoming());
+      allow update: if isSignedIn() &&
+        isValidId(roomId) &&
+        existing().status != 'FINISHED' &&
+        isValidGameRoom(incoming()) &&
+        incoming().hostId == existing().hostId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().roomCode == existing().roomCode &&
+        incoming().mode == existing().mode &&
+        incoming().playStyle == existing().playStyle &&
+        incoming().seatCount == existing().seatCount &&
+        (
+          (existing().status == 'WAITING' &&
+            !(request.auth.uid in existing().memberUids) &&
+            request.auth.uid in incoming().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'seatLabels', 'seatKinds', 'status', 'lastAction', 'updatedAt'])) ||
+          (request.auth.uid in existing().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'phase', 'turnIndex', 'dealerIndex', 'deckOrder', 'hands', 'crib', 'starter', 'playPile', 'playTotal', 'passedSeats', 'scores', 'winnerIndex', 'lastAction', 'memberUids', 'seatLabels', 'seatKinds', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(roomId) && existing().hostId == request.auth.uid;
+    }
+
+    match /tournaments/{tournamentId} {
+      allow get: if isSignedIn() && isValidId(tournamentId);
+      allow list: if isSignedIn() && resource.data.seasonId is string && resource.data.seasonId.size() > 0;
+      allow create: if isSignedIn() &&
+        isValidId(tournamentId) &&
+        incoming().hostId == request.auth.uid &&
+        request.auth.uid in incoming().participantUids &&
+        incoming().keys().hasAll(['title', 'format', 'mode', 'status', 'seasonId', 'hostId', 'maxEntries', 'entryIds', 'entryNames', 'participantUids', 'roundOneResults', 'roundTwoResults', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'format', 'mode', 'status', 'seasonId', 'hostId', 'maxEntries', 'entryIds', 'entryNames', 'participantUids', 'roundOneResults', 'roundTwoResults', 'finalWinnerId', 'finalWinnerName', 'createdAt', 'updatedAt']) &&
+        isValidTournament(incoming());
+      allow update: if isSignedIn() &&
+        isValidId(tournamentId) &&
+        existing().status != 'COMPLETED' &&
+        isValidTournament(incoming()) &&
+        incoming().hostId == existing().hostId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().format == existing().format &&
+        incoming().mode == existing().mode &&
+        incoming().maxEntries == existing().maxEntries &&
+        (
+          (existing().status == 'OPEN' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['entryIds', 'entryNames', 'participantUids', 'status', 'updatedAt'])) ||
+          ((request.auth.uid in existing().participantUids || existing().hostId == request.auth.uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['entryIds', 'entryNames', 'participantUids', 'status', 'roundOneResults', 'roundTwoResults', 'finalWinnerId', 'finalWinnerName', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(tournamentId) && existing().hostId == request.auth.uid;
+    }
+  }
+}
